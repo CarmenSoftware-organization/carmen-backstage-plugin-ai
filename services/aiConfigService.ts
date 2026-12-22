@@ -4,6 +4,7 @@ import type {
   AiConfigDoc,
   AiConfigDraft,
   AiConfigField,
+  AiConfigTestResult,
   AiConfigVersion,
   AiConfigVersionPage,
   AiConfigVersionWithDoc,
@@ -34,6 +35,24 @@ const aiConfigService = {
   /** Answers the new version without its `doc`: load the config again */
   publish: async (draft: AiConfigDraft, note: string): Promise<AiConfigVersion> =>
     (await api.post(`${BASE}/publish`, { draft_updated_at: draft.updated_at, note })).data.data,
+
+  /**
+   * รันไฟล์เดียวกันด้วยฉบับร่างและตัวที่ใช้อยู่ เสียค่า AI สองครั้ง ฝั่งที่ล้มเหลวดูที่ `status` ของฝั่งนั้น
+   * Runs one file with the draft and with the version in use, so it pays for two AI calls. It answers
+   * even when a side fails: look at that side's `status`.
+   */
+  testDraft: async (feature: string, draft: AiConfigDraft, file: File, payload: string): Promise<AiConfigTestResult> => {
+    const form = new FormData();
+    form.append('payload', payload);
+    form.append('file', file);
+    return (
+      await api.post(`${BASE}/test/${feature}`, form, {
+        params: { draft_updated_at: draft.updated_at },
+        // needed, or axios turns the form into JSON (the host's default Content-Type)
+        headers: { 'Content-Type': 'multipart/form-data' },
+      })
+    ).data.data;
+  },
 
   getVersions: async (offset: number): Promise<AiConfigVersionPage> =>
     (await api.get(`${BASE}/versions`, { params: { limit: 20, offset } })).data.data,

@@ -357,3 +357,128 @@ describe('AiConfig: draft and history', () => {
     });
   });
 });
+
+describe('AiConfig: testing the draft', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    auth.hasPermission.mockReturnValue(true);
+  });
+
+  const side = (version: number, more = {}) => ({
+    version,
+    status: 200,
+    body: { request_id: `r${version}`, lines: [{ po_detail_id: 'd1', qty: 8, result: 'match' }] },
+    latency_ms: 5900,
+    cost_usd: 0.0042,
+    model: 'x/base',
+    prompt_version: `p@v${version}`,
+    log_id: `log-${version}`,
+    ...more,
+  });
+  const pdf = new File(['%PDF-'], 'note.pdf', { type: 'application/pdf' });
+  const open = async () => {
+    const user = await start(draftOf({ price_tolerance: 2 }));
+    await user.click(screen.getByRole('button', { name: 'Test draft' }));
+    return user;
+  };
+  const runButton = () => screen.getByRole('button', { name: 'Run test' });
+
+  it('sends the file and data for the draft on screen, and shows what differs', async () => {
+    const user = await open();
+    expect(screen.getByText(/pays for both AI calls/)).toBeInTheDocument();
+    expect(runButton()).toBeDisabled();
+    await user.upload(screen.getByLabelText('Document'), pdf);
+    api.post.mockResolvedValue({
+      data: {
+        data: {
+          active: side(7),
+          draft: side(0, {
+            body: { request_id: 'r0', lines: [{ po_detail_id: 'd1', qty: 96, result: 'match' }] },
+            cost_usd: 0.01,
+          }),
+        },
+      },
+    });
+    await user.click(runButton());
+
+    const [url, form, options] = api.post.mock.calls[0];
+    expect(url).toBe('/api-system/ai/config/test/po_check');
+    expect(options.params).toEqual({ draft_updated_at: TOKEN });
+    expect((form as FormData).get('file')).toHaveProperty('name', 'note.pdf');
+    expect(JSON.parse((form as FormData).get('payload') as string).po_lines).toHaveLength(1);
+
+    expect(await screen.findByText('1 of 3 values differ')).toBeInTheDocument();
+    expect(screen.getByRole('row', { name: 'lines[d1].qty 8 96' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Draft' })).toHaveTextContent('$0.0100');
+    expect(screen.queryByRole('row', { name: /result/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Show all values' }));
+    expect(screen.getByRole('row', { name: 'lines[d1].result match match' })).toBeInTheDocument();
+  });
+
+  it('shows why one side failed, and still what the other side read', async () => {
+    const user = await open();
+    await user.upload(screen.getByLabelText('Document'), pdf);
+    const failed = side(0, { status: 504, body: { code: 'AI_TIMEOUT', message: 'over the time limit' } });
+    api.post.mockResolvedValue({ data: { data: { active: side(7), draft: failed } } });
+    await user.click(runButton());
+    expect(await screen.findByRole('region', { name: 'Draft' })).toHaveTextContent('AI_TIMEOUT: over the time limit');
+    expect(screen.getByRole('row', { name: 'lines[d1].qty 8 —' })).toBeInTheDocument();
+    expect(screen.getByText(/Only this side answered: Version 7/)).toBeInTheDocument();
+    expect(screen.queryByText(/values differ/)).not.toBeInTheDocument();
+  });
+
+  it('does not run with a file or data the gateway would refuse', async () => {
+    const user = await open();
+    const noFilter = userEvent.setup({ applyAccept: false });
+    await noFilter.upload(screen.getByLabelText('Document'), new File(['x'], 'a.heic', { type: 'image/heic' }));
+    expect(screen.getByLabelText('Document')).toHaveAccessibleDescription('Choose a PDF, JPEG, PNG or WebP file');
+    expect(runButton()).toBeDisabled();
+
+    await user.upload(screen.getByLabelText('Document'), pdf);
+    expect(runButton()).toBeEnabled();
+    await user.clear(screen.getByLabelText(/Data sent/));
+    await user.type(screen.getByLabelText(/Data sent/), '[[]');
+    expect(screen.getByLabelText(/Data sent/)).toHaveAccessibleDescription('This is not a valid JSON object');
+    expect(runButton()).toBeDisabled();
+  });
+
+  it('keeps the file across an edit of the draft, and says the old result is outdated', async () => {
+    const user = await open();
+    await user.upload(screen.getByLabelText('Document'), pdf);
+    api.post.mockResolvedValue({ data: { data: { active: side(7), draft: side(0) } } });
+    await user.click(runButton());
+    expect(await screen.findByText('Both gave the same answer')).toBeInTheDocument();
+    expect(screen.queryByText(/changed after this test/)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Edit draft' }));
+    await user.click(screen.getByRole('tab', { name: /PO check/ }));
+    const newer = { ...draftOf({ price_tolerance: 3 }), updated_at: '2026-12-22T05:00:00.654321Z' };
+    api.put.mockResolvedValue({ data: { data: newer } });
+    await type(user, 'Price tolerance', '3');
+    await user.click(saveButton());
+
+    expect(await screen.findByText(/changed after this test/)).toBeInTheDocument();
+    await user.click(runButton());
+    expect(api.post.mock.calls[1][2].params).toEqual({ draft_updated_at: newer.updated_at });
+    expect((api.post.mock.calls[1][1] as FormData).get('file')).toHaveProperty('name', 'note.pdf');
+  });
+
+  it('says when another test is running, and loads the latest when the draft is not the current one', async () => {
+    const user = await open();
+    await user.upload(screen.getByLabelText('Document'), pdf);
+    api.post.mockRejectedValueOnce(refusal(503, 'MICRO_AI_BUSY'));
+    await user.click(runButton());
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(expect.stringContaining('Another test is running')));
+
+    api.post.mockRejectedValueOnce(CONFLICT);
+    api.get.mockImplementation((path: string) => reply(path));
+    await user.click(runButton());
+    await waitFor(() => expect(screen.queryByText(/Draft with/)).not.toBeInTheDocument());
+  });
+
+  it('is not offered to someone who may only read', async () => {
+    auth.hasPermission.mockReturnValue(false);
+    await start(draftOf({ price_tolerance: 2 }));
+    expect(screen.queryByRole('button', { name: 'Test draft' })).not.toBeInTheDocument();
+  });
+});

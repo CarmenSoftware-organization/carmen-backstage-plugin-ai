@@ -49,3 +49,22 @@ export interface AiConfigVersionPage {
   versions: AiConfigVersion[];
   total: number;
 }
+
+/** One side of a test: what a real caller would have got with these settings */
+export interface AiConfigTestSide {
+  /** 0 = the draft */
+  version: number;
+  status: number;
+  body: unknown;
+  latency_ms: number;
+  cost_usd: number;
+  model: string;
+  prompt_version: string;
+  /** row in micro-ai's request log */
+  log_id: string;
+}
+
+export interface AiConfigTestResult {
+  active: AiConfigTestSide;
+  draft: AiConfigTestSide;
+}

@@ -28,6 +28,8 @@ import { applyEdits, changedFields, type Edits, parseInput, rebaseEdits, toInput
 import { HistorySheet } from '../components/HistorySheet';
 import { kindLabel, tabLabel } from '../components/labels';
 import { inputId, SettingsForm } from '../components/SettingsForm';
+import { TEST_SAMPLES } from '../components/testCases';
+import { TestPanel } from '../components/TestPanel';
 import { SettingsView } from '../components/SettingsView';
 import { settingValue } from '../components/settingValue';
 import aiConfigService from '../services/aiConfigService';
@@ -57,6 +59,7 @@ const AiConfig: React.FC = () => {
   const [conflict, setConflict] = useState('');
   const [saving, setSaving] = useState(false);
   const [panel, setPanel] = useState<Panel | null>(null);
+  const [testing, setTesting] = useState(false);
 
   const load = useCallback(async () => {
     setError('');
@@ -85,7 +88,9 @@ const AiConfig: React.FC = () => {
   const stale = !!draft && draft.base_version !== active?.version;
   // draft ที่ค้างจากเวอร์ชันเก่าต้องบันทึกซ้ำก่อนเผยแพร่ แม้ไม่ได้แก้อะไร · a draft of an older version must be saved again to be publishable
   const canSave = dirty || (editing && stale);
-  const changeCount = draft && active ? changedFields(fields, active.doc, draft.doc).length : 0;
+  const changes = draft && active ? changedFields(fields, active.doc, draft.doc) : [];
+  const changeCount = changes.length;
+  const testable = Object.keys(TEST_SAMPLES);
 
   useUnsavedChanges(dirty);
 
@@ -200,6 +205,7 @@ const AiConfig: React.FC = () => {
   const act = async (run: () => Promise<string>) => {
     try {
       toast.success(await run());
+      setTesting(false);
     } catch (err) {
       devLog('Failed to change the AI settings:', err);
       const refused = refusedSettings(err);
@@ -287,6 +293,11 @@ const AiConfig: React.FC = () => {
                         {t('pages.aiConfig.discard')}
                       </Button>
                     )}
+                    {canManage && !testing && (
+                      <Button variant="outline" size="sm" onClick={() => setTesting(true)}>
+                        {t('pages.aiConfig.testDraft')}
+                      </Button>
+                    )}
                     <Button
                       variant={canManage && !stale ? 'default' : 'outline'}
                       size="sm"
@@ -298,6 +309,18 @@ const AiConfig: React.FC = () => {
                   </div>
                 </CardContent>
               </Card>
+            )}
+            {draft && testing && (
+              <TestPanel
+                draft={draft}
+                initialFeature={changes.find((field) => testable.includes(field.tab))?.tab ?? testable[0]}
+                hidden={editing}
+                onConflict={() => {
+                  toast.error(t('pages.aiConfig.conflictReloaded'));
+                  void load();
+                }}
+                onClose={() => setTesting(false)}
+              />
             )}
             {conflict && (
               <p role="alert" className="border-warning bg-warning/10 rounded-md border px-4 py-3 text-sm">

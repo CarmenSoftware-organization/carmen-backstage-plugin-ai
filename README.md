@@ -17,7 +17,7 @@ Works like a WordPress plugin: production Backstage installs it from a signed `.
 |---|---|---|
 | `/ai-config` | `ai_config.read` | the settings in use, one tab per feature; the draft; every past version |
 
-Changing anything (edit and discard the draft, publish, go back to a version) also needs `ai_config.manage` at
+Changing or testing anything (edit, test and discard the draft, publish, go back to a version) also needs `ai_config.manage` at
 backstage-wide scope. Without it the page is read-only.
 
 The nav row sits in `navGroup.ai` after the Purchase Request price finder (order 20).
@@ -35,6 +35,9 @@ micro-ai's `docs/api-settings.md`. Ship order: micro-ai → gateway/business/clu
   nothing. `draft_updated_at` is a token: pass the string on as it came, never through `Date`, which drops microseconds.
   On a 409 while saving, the page loads the newer document and puts the user's edits on top (`components/configForm.ts`).
 - Publish and rollback answer the new version **without** `doc`, so the page loads the config again.
+- **Test draft** sends one file and a JSON payload to `POST /test/:feature`; micro-ai runs it with the draft and with
+  the version in use, so each run costs two AI calls. Allow 95 seconds in every proxy on the way. A feature that can be
+  tested needs a sample payload in `components/testCases.ts` and a row in the gateway's `TEST_BODY`.
 - `null` on a feature's setting means "use the General tab's value".
 
 ## Host contract
