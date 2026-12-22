@@ -15,7 +15,10 @@ Works like a WordPress plugin: production Backstage installs it from a signed `.
 
 | Route | Permission (backstage-wide) | Shows |
 |---|---|---|
-| `/ai-config` | `ai_config.read` | the settings in use, one tab per feature (read-only for now) |
+| `/ai-config` | `ai_config.read` | the settings in use, one tab per feature; the draft; every past version |
+
+Changing anything (edit and discard the draft, publish, go back to a version) also needs `ai_config.manage` at
+backstage-wide scope. Without it the page is read-only.
 
 The nav row sits in `navGroup.ai` after the Purchase Request price finder (order 20).
 
@@ -28,6 +31,10 @@ micro-ai's `docs/api-settings.md`. Ship order: micro-ai → gateway/business/clu
 
 - The page draws tabs and fields from `GET /schema` and never names a setting, so a new setting in micro-ai needs no
   release here. Only the tab names live in `i18n/*.ts`; a tab without one shows its raw key.
+- Every change sends back what the user last saw (`base_version`, `draft_updated_at`); a mismatch answers 409 and writes
+  nothing. `draft_updated_at` is a token: pass the string on as it came, never through `Date`, which drops microseconds.
+  On a 409 while saving, the page loads the newer document and puts the user's edits on top (`components/configForm.ts`).
+- Publish and rollback answer the new version **without** `doc`, so the page loads the config again.
 - `null` on a feature's setting means "use the General tab's value".
 
 ## Host contract

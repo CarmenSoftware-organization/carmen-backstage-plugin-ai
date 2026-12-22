@@ -4,7 +4,7 @@ import { useI18n } from '@carmen/backstage-plugin-sdk/hooks';
 import type { AiConfigDoc, AiConfigField, SettingValue } from '../types';
 import { generalKey, settingValue } from './settingValue';
 
-const isLong = (field: AiConfigField) => field.kind === 'text';
+export const isLong = (field: AiConfigField) => field.kind === 'text';
 
 const Value: React.FC<{ field: AiConfigField; value: SettingValue | undefined }> = ({ field, value }) => {
   const { t } = useI18n();
@@ -19,6 +19,19 @@ const Value: React.FC<{ field: AiConfigField; value: SettingValue | undefined }>
   return <>{String(value)}</>;
 };
 
+/** ค่าที่มีผลของ setting หนึ่งตัว บอกด้วยเมื่อมาจากแท็บทั่วไป · one setting's effective value, marked when General supplies it */
+export const SettingDisplay: React.FC<{ field: AiConfigField; doc: AiConfigDoc }> = ({ field, doc }) => {
+  const { t } = useI18n();
+  const own = settingValue(doc, field.key);
+  if (own !== null) return <Value field={field} value={own} />;
+  return (
+    <>
+      <Value field={field} value={settingValue(doc, generalKey(field.key))} />
+      <span className="text-muted-foreground ml-2 text-xs font-normal">{t('pages.aiConfig.fromGeneral')}</span>
+    </>
+  );
+};
+
 interface SettingsViewProps {
   fields: AiConfigField[];
   doc: AiConfigDoc;
@@ -26,23 +39,16 @@ interface SettingsViewProps {
 
 /** ค่าของแท็บหนึ่งแบบอ่านอย่างเดียว · one tab's settings, read-only: short values in columns, prompts below */
 export const SettingsView: React.FC<SettingsViewProps> = ({ fields, doc }) => {
-  const { t, lang } = useI18n();
+  const { lang } = useI18n();
 
-  const entry = (field: AiConfigField) => {
-    const own = settingValue(doc, field.key);
-    const inherited = own === null;
-    return (
-      <div key={field.key} className="min-w-0 space-y-0.5">
-        <dt className="text-muted-foreground text-xs">{field.label[lang]}</dt>
-        <dd className={isLong(field) ? 'text-sm break-words whitespace-pre-wrap' : 'text-sm font-medium break-words'}>
-          <Value field={field} value={inherited ? settingValue(doc, generalKey(field.key)) : own} />
-          {inherited && (
-            <span className="text-muted-foreground ml-2 text-xs font-normal">{t('pages.aiConfig.fromGeneral')}</span>
-          )}
-        </dd>
-      </div>
-    );
-  };
+  const entry = (field: AiConfigField) => (
+    <div key={field.key} className="min-w-0 space-y-0.5">
+      <dt className="text-muted-foreground text-xs">{field.label[lang]}</dt>
+      <dd className={isLong(field) ? 'text-sm break-words whitespace-pre-wrap' : 'text-sm font-medium break-words'}>
+        <SettingDisplay field={field} doc={doc} />
+      </dd>
+    </div>
+  );
 
   const long = fields.filter(isLong);
   return (

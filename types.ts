@@ -39,6 +39,13 @@ export interface AiConfigDraft {
 }
 
 export interface AiConfig {
-  active: AiConfigVersion & { doc: AiConfigDoc };
+  active: AiConfigVersionWithDoc;
   draft: AiConfigDraft | null;
+}
+
+export type AiConfigVersionWithDoc = AiConfigVersion & { doc: AiConfigDoc };
+
+export interface AiConfigVersionPage {
+  versions: AiConfigVersion[];
+  total: number;
 }
