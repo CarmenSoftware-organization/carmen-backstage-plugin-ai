@@ -42,7 +42,7 @@ const Side: React.FC<{ name: string; side: AiConfigTestSide }> = ({ name, side }
   const isOk = side.status === 200;
   const facts = [
     [t('pages.aiConfig.testTime'), t('pages.aiConfig.testSeconds', { seconds: (side.latency_ms / 1000).toFixed(1) })],
-    [t('pages.aiConfig.testCost'), `$${side.cost_usd.toFixed(4)}`],
+    [t('pages.aiConfig.testCost'), `$${side.cost_usd.toFixed(6)}`],
     [t('pages.aiConfig.testModel'), side.model || '—'],
     [t('pages.aiConfig.testLogId'), side.log_id || '—'],
   ];
@@ -96,6 +96,9 @@ const Comparison: React.FC<{ result: AiConfigTestResult; names: [string, string]
           </Button>
         )}
       </div>
+      {!isOneSided && different.length > 0 && (
+        <p className="text-muted-foreground text-sm">{t('pages.aiConfig.testMayVary')}</p>
+      )}
       {(showAll || different.length > 0) && (
         <div className="overflow-hidden rounded-md border">
           <Table className="table-fixed">

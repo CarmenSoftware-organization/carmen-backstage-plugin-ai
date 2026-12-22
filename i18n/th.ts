@@ -96,6 +96,7 @@ export const th: typeof en = {
       testLogId: 'Log ID',
       testSame: 'ได้คำตอบเหมือนกันทั้งสองฝั่ง',
       testDifferent: 'ต่างกัน {{count}} จาก {{total}} ค่า',
+      testMayVary: 'AI อาจอ่านไฟล์เดิมได้ไม่เหมือนกันทุกครั้ง ลองทดสอบซ้ำเพื่อดูว่าความต่างมาจากฉบับร่างจริงหรือไม่',
       testOneSided: 'ตอบสำเร็จฝั่งเดียว: {{name}} ค่าที่อ่านได้คือ',
       testShowAll: 'แสดงทุกค่า',
       testShowDifferent: 'แสดงเฉพาะที่ต่าง',

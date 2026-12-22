@@ -394,7 +394,7 @@ describe('AiConfig: testing the draft', () => {
           active: side(7),
           draft: side(0, {
             body: { request_id: 'r0', lines: [{ po_detail_id: 'd1', qty: 96, result: 'match' }] },
-            cost_usd: 0.01,
+            cost_usd: 0.00012147,
           }),
         },
       },
@@ -408,8 +408,9 @@ describe('AiConfig: testing the draft', () => {
     expect(JSON.parse((form as FormData).get('payload') as string).po_lines).toHaveLength(1);
 
     expect(await screen.findByText('1 of 3 values differ')).toBeInTheDocument();
+    expect(screen.getByText(/can read the same file differently each time/)).toBeInTheDocument();
     expect(screen.getByRole('row', { name: 'lines[d1].qty 8 96' })).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Draft' })).toHaveTextContent('$0.0100');
+    expect(screen.getByRole('region', { name: 'Draft' })).toHaveTextContent('$0.000121');
     expect(screen.queryByRole('row', { name: /result/ })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Show all values' }));
     expect(screen.getByRole('row', { name: 'lines[d1].result match match' })).toBeInTheDocument();
@@ -425,6 +426,7 @@ describe('AiConfig: testing the draft', () => {
     expect(screen.getByRole('row', { name: 'lines[d1].qty 8 —' })).toBeInTheDocument();
     expect(screen.getByText(/Only this side answered: Version 7/)).toBeInTheDocument();
     expect(screen.queryByText(/values differ/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/differently each time/)).not.toBeInTheDocument();
   });
 
   it('does not run with a file or data the gateway would refuse', async () => {

@@ -95,6 +95,8 @@ export const en = {
       testLogId: 'Log ID',
       testSame: 'Both gave the same answer',
       testDifferent: '{{count}} of {{total}} values differ',
+      testMayVary:
+        'The AI can read the same file differently each time. Run the test again to see whether a difference comes from the draft.',
       testOneSided: 'Only this side answered: {{name}}. What it read:',
       testShowAll: 'Show all values',
       testShowDifferent: 'Show differences only',
