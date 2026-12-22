@@ -3,15 +3,15 @@ import { BarChart3, ScrollText } from 'lucide-react';
 import type { BackstagePlugin } from '@carmen/backstage-plugin-sdk';
 
 /**
- * AI Usage & Credits — ดูการใช้ AI และต้นทุนราย BU, ตั้งอัตรา AI credit ต่อหน้า, ตรวจ request log ของ micro-ai
- * Track AI usage and cost per business unit, set the AI credit charged per page, and inspect the micro-ai
- * request log. Uninstall or turn off: /backstage/plugins.
+ * AI Operations — ดูแล AI ทั้งระบบ: การใช้และต้นทุนราย BU, อัตรา AI credit และ request log ของ micro-ai
+ * Run AI across Carmen: usage and cost per business unit, AI credit rates, and the micro-ai request log.
+ * Uninstall or turn off: /backstage/plugins.
  * Every route reads `api-system/ai/*`, so it needs the permission at backstage-wide scope.
  */
 const plugin: BackstagePlugin = {
   id: 'ai',
-  name: 'AI Usage & Credits',
-  version: '0.1.1',
+  name: 'AI Operations',
+  version: '0.1.2',
   routes: [
     {
       path: '/ai-usage',

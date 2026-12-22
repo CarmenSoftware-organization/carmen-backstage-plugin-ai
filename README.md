@@ -1,11 +1,12 @@
 # carmen-backstage-plugin-ai
 
-**AI Usage & Credits** for [Carmen Blue Backstage](https://github.com/CarmenSoftware-organization/carmen-backstage).
-Track AI usage and cost per business unit, set the AI credit charged per page of each AI feature, and inspect the
-micro-ai request log when a scan fails.
+**AI Operations** for [Carmen Blue Backstage](https://github.com/CarmenSoftware-organization/carmen-backstage).
+Run AI across Carmen: usage and cost per business unit, AI credit rates, and the micro-ai request log.
 
-ดูการใช้ AI และต้นทุนของแต่ละหน่วยธุรกิจ ตั้งอัตรา AI credit ต่อหน้าของแต่ละฟีเจอร์ และตรวจ request log ของ micro-ai
-เมื่อการสแกนมีปัญหา
+ดูแล AI ทั้งระบบ: การใช้และต้นทุนราย BU อัตรา AI credit และ request log ของ micro-ai
+
+For platform admins only: every page needs its permission at backstage-wide scope. AI features that business
+units use (such as the Purchase Request price finder) live in their own plugins.
 
 Works like a WordPress plugin: production Backstage installs it from a signed `.zip` uploaded on
 **/backstage/plugins** (no host rebuild). For development the host mounts this repo as a git submodule.
