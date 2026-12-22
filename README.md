@@ -1,9 +1,9 @@
 # carmen-backstage-plugin-ai
 
 **AI Operations** for [Carmen Blue Backstage](https://github.com/CarmenSoftware-organization/carmen-backstage).
-Run AI across Carmen: usage and cost per business unit, AI credit rates, and the micro-ai request log.
+Manage the settings of the AI service (micro-ai): models, prompts, limits and rules.
 
-ดูแล AI ทั้งระบบ: การใช้และต้นทุนราย BU อัตรา AI credit และ request log ของ micro-ai
+จัดการค่าของบริการ AI (micro-ai): โมเดล prompt ขีดจำกัด และกฎ
 
 For platform admins only: every page needs its permission at backstage-wide scope. AI features that business
 units use (such as the Purchase Request price finder) live in their own plugins.
@@ -15,30 +15,27 @@ Works like a WordPress plugin: production Backstage installs it from a signed `.
 
 | Route | Permission (backstage-wide) | Shows |
 |---|---|---|
-| `/ai-usage` | `ai_usage.read` | micro-ai status, AI credit rates and the enforce switch (edit needs `ai_credit.manage`), usage per day × BU × endpoint × model |
-| `/ai-requests` | `ai_request_log.read` | request log with filters, one request's model calls and file hashes |
+| `/ai-config` | `ai_config.read` | the settings in use, one tab per feature (read-only for now) |
 
-Nav rows sit in `navGroup.ai` after the Purchase Request price finder (order 20, 30).
+The nav row sits in `navGroup.ai` after the Purchase Request price finder (order 20).
 
 ## Backend this plugin needs
 
-All calls go to the gateway's `api-system/ai/*` (carmen-turborepo-backend, `apps/backend-gateway/src/backstage/backstage_ai`),
-which proxies micro-ai's read API (`/v1/usage`, `/v1/requests`, `/v1/status`) and the `ai_credit` config.
-Ship order: micro-ai read API → gateway/business/cluster (lockstep) with the three permissions seeded
-(`db:seed.permission`) → this plugin. Uploaded earlier, every page answers 404 or 403.
+All calls go to the gateway's `api-system/ai/config` (carmen-turborepo-backend,
+`apps/backend-gateway/src/backstage/backstage_ai_config`), which proxies micro-ai's `/v1/settings`; the contract is
+micro-ai's `docs/api-settings.md`. Ship order: micro-ai → gateway/business/cluster (lockstep) with `ai_config.read` and
+`ai_config.manage` seeded (`db:seed.permission`) → this plugin. Uploaded earlier, the page answers 404 or 403.
 
-- `PATCH /api-system/ai/credit-rates` takes `{ rates?, enforce? }` and changes only what it receives. The card sends
-  only the fields the user changed, so two admins editing different rates do not overwrite each other.
-- micro-ai returns no total count for the request log: a page with fewer than 50 rows is the last one.
-- A feature added to `enum_ai_credit_feature` after this release still shows, under its raw key, until its name is
-  added to `i18n/*.ts` (`pages.aiFeature`).
+- The page draws tabs and fields from `GET /schema` and never names a setting, so a new setting in micro-ai needs no
+  release here. Only the tab names live in `i18n/*.ts`; a tab without one shows its raw key.
+- `null` on a feature's setting means "use the General tab's value".
 
 ## Host contract
 
 - Import the host **only** through `@carmen/backstage-plugin-sdk/*` (`ui`, `hooks`, `api`, `utils`). ESLint
   `carmen/plugin-sdk-only` and `plugin:build` refuse anything else. `plugin.ts` may only `import type` from the SDK root.
 - Strings live in `i18n/en.ts` and `i18n/th.ts` (`th` is typed as `en`, so a missing Thai key fails the build). Keys
-  `nav.aiUsage`, `nav.aiRequests`, `pages.aiUsage.*`, `pages.aiRequests.*`, `pages.aiFeature.*` belong to this plugin.
+  `nav.aiConfig` and `pages.aiConfig.*` belong to this plugin.
   A key also defined in core or another plugin throws at load.
 - Pages are `lazy()`, so the plugin adds nothing to the host's first bundle.
 
